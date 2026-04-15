@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Values Card Sort</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --card: #ffffff;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --good: #16a34a;
+      --mid: #2563eb;
+      --low: #6b7280;
+      --danger: #dc2626;
+      --border: rgba(255,255,255,.12);
+      --shadow: 0 18px 40px rgba(0,0,0,.28);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, Arial, Helvetica, sans-serif;
+      background: linear-gradient(180deg, #0b1120 0%, #111827 100%);
+      color: var(--text);
+    }
+
+    .wrap {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(245,158,11,.16), rgba(37,99,235,.12));
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 24px;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(2rem, 4vw, 3.2rem); margin-bottom: 10px; }
+    .sub { color: var(--muted); line-height: 1.6; max-width: 860px; }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .search, button, select {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      padding: 12px 14px;
+      font-size: 0.95rem;
+    }
+
+    .search { width: 100%; }
+
+    button {
+      cursor: pointer;
+      transition: .18s ease;
+      font-weight: 700;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    .btn-accent { background: var(--accent); color: #111827; border-color: transparent; }
+    .btn-ghost { background: rgba(255,255,255,.04); }
+    .btn-danger { background: var(--danger); color: white; border-color: transparent; }
+
+    .stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 18px 0 0;
+    }
+
+    .chip {
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.06);
+      color: var(--text);
+      border: 1px solid var(--border);
+      font-size: .9rem;
+    }
+
+    .board {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .column {
+      min-height: 480px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .column-header {
+      padding: 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .column-header h2 { font-size: 1.05rem; }
+    .column-body {
+      padding: 14px;
+      min-height: 410px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pool .column-header { border-left: 6px solid var(--accent); }
+    .high .column-header { border-left: 6px solid var(--good); }
+    .medium .column-header { border-left: 6px solid var(--mid); }
+    .low .column-header { border-left: 6px solid var(--low); }
+
+    .hint {
+      color: var(--muted);
+      font-size: .88rem;
+      line-height: 1.45;
+    }
+
+    .card {
+      background: var(--card);
+      color: #111827;
+      border-radius: 16px;
+      padding: 14px;
+      border: 2px solid transparent;
+      box-shadow: 0 10px 20px rgba(0,0,0,.12);
+      user-select: none;
+      cursor: grab;
+    }
+
+    .card:active { cursor: grabbing; }
+    .card.dragging { opacity: .45; }
+    .card h3 { font-size: 1rem; margin-bottom: 6px; }
+    .card p { color: #4b5563; font-size: .88rem; line-height: 1.45; }
+
+    .dropzone {
+      border: 2px dashed transparent;
+      border-radius: 16px;
+      transition: .15s ease;
+    }
+    .dropzone.over {
+      border-color: rgba(245,158,11,.85);
+      background: rgba(245,158,11,.08);
+    }
+
+    .top-five {
+      margin-top: 22px;
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 22px;
+    }
+
+    .top-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .top-slot {
+      min-height: 126px;
+      padding: 14px;
+      border-radius: 16px;
+      border: 2px dashed rgba(255,255,255,.18);
+      background: rgba(255,255,255,.03);
+    }
+
+    .top-slot strong { display: block; margin-bottom: 8px; }
+    .top-slot small { color: var(--muted); line-height: 1.45; }
+
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: .9rem;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 1020px) {
+      .board { grid-template-columns: 1fr; }
+      .column { min-height: auto; }
+      .column-body { min-height: 140px; }
+      .top-grid { grid-template-columns: 1fr 1fr; }
+      .toolbar { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .wrap { padding: 14px; }
+      .hero, .top-five { padding: 18px; }
+      .toolbar { grid-template-columns: 1fr; }
+      .top-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>Values Card Sort</h1>
+      <p class="sub">Sort each card into one of three groups: <strong>Very Important</strong>, <strong>Important</strong>, or <strong>Less Important</strong>. Then narrow your <strong>Very Important</strong> cards down to your top five.</p>
+
+      <div class="toolbar">
+        <input id="search" class="search" type="text" placeholder="Search values..." />
+        <select id="preset">
+          <option value="default">Default set</option>
+          <option value="sport">Sport set</option>
+          <option value="work">Work set</option>
+        </select>
+        <button id="shuffleBtn" class="btn-ghost" type="button">Shuffle</button>
+        <button id="resetBtn" class="btn-danger" type="button">Reset</button>
+      </div>
+
+      <div class="stats">
+        <span class="chip">Unsorted: <strong id="count-pool">0</strong></span>
+        <span class="chip">Very Important: <strong id="count-high">0</strong></span>
+        <span class="chip">Important: <strong id="count-medium">0</strong></span>
+        <span class="chip">Less Important: <strong id="count-low">0</strong></span>
+      </div>
+    </section>
+
+    <section class="board">
+      <div class="column pool">
+        <div class="column-header">
+          <div>
+            <h2>Unsorted Cards</h2>
+            <p class="hint">Drag cards into the categories.</p>
+          </div>
+        </div>
+        <div id="pool" class="column-body dropzone"></div>
+      </div>
+
+      <div class="column high">
+        <div class="column-header">
+          <div>
+            <h2>Very Important</h2>
+            <p class="hint">These are central to who you want to be.</p>
+          </div>
+        </div>
+        <div id="high" class="column-body dropzone"></div>
+      </div>
+
+      <div class="column medium">
+        <div class="column-header">
+          <div>
+            <h2>Important</h2>
+            <p class="hint">These matter, but they are not your top drivers.</p>
+          </div>
+        </div>
+        <div id="medium" class="column-body dropzone"></div>
+      </div>
+
+      <div class="column low">
+        <div class="column-header">
+          <div>
+            <h2>Less Important</h2>
+            <p class="hint">These are good, but not priorities right now.</p>
+          </div>
+        </div>
+        <div id="low" class="column-body dropzone"></div>
+      </div>
+    </section>
+
+    <section class="top-five">
+      <h2>Top 5 Values</h2>
+      <p class="sub" style="margin-top:8px;">Click any card in <strong>Very Important</strong> to add it to your top five. Click it again to remove it.</p>
+      <div id="topGrid" class="top-grid"></div>
+      <p class="footer-note">Reflection: Which of your daily actions match these values? Where are you living in alignment, and where could you make a better choice this week?</p>
+    </section>
+  </div>
+
+  <script>
+    const sets = {
+      default: [
+        ['Growth', 'Getting better, learning, and improving over time.'],
+        ['Family', 'Being present, loyal, and supportive with loved ones.'],
+        ['Friendship', 'Building meaningful, honest, and caring relationships.'],
+        ['Health', 'Caring for your body, energy, and overall well-being.'],
+        ['Courage', 'Doing what is right even when it feels hard.'],
+        ['Discipline', 'Following through consistently and doing what matters.'],
+        ['Faith', 'Living with trust, purpose, and spiritual grounding.'],
+        ['Honesty', 'Telling the truth and living with integrity.'],
+        ['Kindness', 'Treating others with care, respect, and compassion.'],
+        ['Leadership', 'Using your actions to positively influence others.'],
+        ['Adventure', 'Trying new things and stepping into challenge.'],
+        ['Creativity', 'Expressing ideas in original and meaningful ways.'],
+        ['Service', 'Helping others and contributing to something bigger.'],
+        ['Balance', 'Creating a healthy rhythm across the areas of life.'],
+        ['Responsibility', 'Owning your actions and following through.'],
+        ['Resilience', 'Bouncing back and staying steady through setbacks.'],
+        ['Respect', 'Valuing yourself and treating others well.'],
+        ['Wisdom', 'Making thoughtful choices and learning from experience.'],
+        ['Freedom', 'Having space to choose and live authentically.'],
+        ['Joy', 'Bringing energy, gratitude, and enjoyment to life.']
+      ],
+      sport: [
+        ['Effort', 'Giving your best consistently, no matter the situation.'],
+        ['Teamwork', 'Putting the group first and supporting teammates.'],
+        ['Composure', 'Staying steady under pressure and responding with purpose.'],
+        ['Commitment', 'Doing what matters when it matters most.'],
+        ['Coachability', 'Being open to feedback and willing to adjust.'],
+        ['Discipline', 'Sticking to routines, habits, and standards.'],
+        ['Toughness', 'Handling adversity without backing down.'],
+        ['Preparation', 'Getting ready before the moment arrives.'],
+        ['Confidence', 'Trusting your training and abilities.'],
+        ['Presence', 'Being where your feet are, one play at a time.'],
+        ['Accountability', 'Owning mistakes and correcting them quickly.'],
+        ['Consistency', 'Showing up the same way day after day.'],
+        ['Leadership', 'Raising the standard through your actions.'],
+        ['Competitive Fire', 'Bringing energy and intensity into the moment.'],
+        ['Unselfishness', 'Doing what helps the team, not just yourself.'],
+        ['Growth', 'Learning from success, failure, and feedback.'],
+        ['Respect', 'Competing hard while honoring teammates, coaches, and opponents.'],
+        ['Gratitude', 'Appreciating the opportunity to play and improve.'],
+        ['Resilience', 'Resetting after mistakes and setbacks.'],
+        ['Focus', 'Locking in on what you can control right now.']
+      ],
+      work: [
+        ['Integrity', 'Doing the right thing even when no one is watching.'],
+        ['Excellence', 'Producing high-quality work with care and pride.'],
+        ['Dependability', 'Being someone others can count on.'],
+        ['Initiative', 'Taking action without waiting to be told.'],
+        ['Collaboration', 'Working effectively with others toward shared goals.'],
+        ['Innovation', 'Looking for better ways to solve problems.'],
+        ['Growth', 'Expanding skills, knowledge, and perspective.'],
+        ['Ownership', 'Taking responsibility for results and next steps.'],
+        ['Clarity', 'Communicating simply, directly, and honestly.'],
+        ['Service', 'Creating value for others through your work.'],
+        ['Efficiency', 'Using time and resources wisely.'],
+        ['Adaptability', 'Adjusting quickly when priorities shift.'],
+        ['Respect', 'Treating others professionally and thoughtfully.'],
+        ['Purpose', 'Doing work that connects to something meaningful.'],
+        ['Balance', 'Working hard without losing yourself in the process.'],
+        ['Curiosity', 'Asking questions and staying eager to learn.'],
+        ['Humility', 'Being willing to listen and improve.'],
+        ['Courage', 'Addressing hard things directly and respectfully.'],
+        ['Consistency', 'Bringing a reliable standard every day.'],
+        ['Leadership', 'Helping others succeed through your influence.']
+      ]
+    };
+
+    const state = {
+      activeSet: 'default',
+      cards: [],
+      dragId: null,
+      topFive: []
+    };
+
+    const els = {
+      pool: document.getElementById('pool'),
+      high: document.getElementById('high'),
+      medium: document.getElementById('medium'),
+      low: document.getElementById('low'),
+      search: document.getElementById('search'),
+      preset: document.getElementById('preset'),
+      shuffleBtn: document.getElementById('shuffleBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      topGrid: document.getElementById('topGrid'),
+      counts: {
+        pool: document.getElementById('count-pool'),
+        high: document.getElementById('count-high'),
+        medium: document.getElementById('count-medium'),
+        low: document.getElementById('count-low')
+      }
+    };
+
+    function makeCards(name) {
+      return sets[name].map((item, index) => ({
+        id: `${name}-${index}`,
+        title: item[0],
+        desc: item[1],
+        zone: 'pool'
+      }));
+    }
+
+    function shuffle(array) {
+      const copy = [...array];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function loadSet(name) {
+      state.activeSet = name;
+      state.cards = shuffle(makeCards(name));
+      state.topFive = [];
+      els.search.value = '';
+      render();
+    }
+
+    function render() {
+      ['pool', 'high', 'medium', 'low'].forEach(zone => {
+        els[zone].innerHTML = '';
+      });
+
+      const query = els.search.value.trim().toLowerCase();
+
+      state.cards.forEach(card => {
+        if (card.zone === 'pool' && query) {
+          const hay = `${card.title} ${card.desc}`.toLowerCase();
+          if (!hay.includes(query)) return;
+        }
+
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.draggable = true;
+        div.dataset.id = card.id;
+        div.innerHTML = `<h3>${card.title}</h3><p>${card.desc}</p>`;
+
+        div.addEventListener('dragstart', () => {
+          state.dragId = card.id;
+          div.classList.add('dragging');
+        });
+
+        div.addEventListener('dragend', () => {
+          div.classList.remove('dragging');
+        });
+
+        if (card.zone === 'high') {
+          div.addEventListener('click', () => toggleTopValue(card.id));
+          if (state.topFive.includes(card.id)) {
+            div.style.borderColor = 'rgba(22,163,74,.9)';
+          }
+        }
+
+        els[card.zone].appendChild(div);
+      });
+
+      updateCounts();
+      renderTopFive();
+    }
+
+    function moveCard(id, zone) {
+      const card = state.cards.find(c => c.id === id);
+      if (!card) return;
+      card.zone = zone;
+      if (zone !== 'high') {
+        state.topFive = state.topFive.filter(v => v !== id);
+      }
+      render();
+    }
+
+    function updateCounts() {
+      ['pool', 'high', 'medium', 'low'].forEach(zone => {
+        els.counts[zone].textContent = state.cards.filter(c => c.zone === zone).length;
+      });
+    }
+
+    function toggleTopValue(id) {
+      if (!state.topFive.includes(id)) {
+        if (state.topFive.length >= 5) {
+          alert('You can only choose 5 top values. Remove one first.');
+          return;
+        }
+        state.topFive.push(id);
+      } else {
+        state.topFive = state.topFive.filter(v => v !== id);
+      }
+      render();
+    }
+
+    function renderTopFive() {
+      els.topGrid.innerHTML = '';
+      for (let i = 0; i < 5; i++) {
+        const slot = document.createElement('div');
+        slot.className = 'top-slot';
+        const id = state.topFive[i];
+        const card = state.cards.find(c => c.id === id);
+        if (card) {
+          slot.innerHTML = `<strong>${i + 1}. ${card.title}</strong><small>${card.desc}</small>`;
+        } else {
+          slot.innerHTML = `<strong>${i + 1}.</strong><small>Click a card in Very Important to place it here.</small>`;
+        }
+        els.topGrid.appendChild(slot);
+      }
+    }
+
+    document.querySelectorAll('.dropzone').forEach(zone => {
+      zone.addEventListener('dragover', e => {
+        e.preventDefault();
+        zone.classList.add('over');
+      });
+
+      zone.addEventListener('dragleave', () => {
+        zone.classList.remove('over');
+      });
+
+      zone.addEventListener('drop', e => {
+        e.preventDefault();
+        zone.classList.remove('over');
+        if (state.dragId) {
+          moveCard(state.dragId, zone.id);
+          state.dragId = null;
+        }
+      });
+    });
+
+    els.search.addEventListener('input', render);
+    els.preset.addEventListener('change', e => loadSet(e.target.value));
+    els.shuffleBtn.addEventListener('click', () => {
+      state.cards = shuffle(state.cards);
+      render();
+    });
+    els.resetBtn.addEventListener('click', () => {
+      loadSet(state.activeSet);
+    });
+
+    loadSet('default');
+  </script>
+</body>
+</html>
